@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>robots.txt Generator via CSV</title>
+  <style>
+    body { font-family: sans-serif; padding: 2rem; max-width: 700px; margin: auto; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+    th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: center; }
+    .agent-name { text-align: left; }
+    textarea { width: 100%; height: 200px; }
+    #generate-btn { margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>robots.txt Generator</h1>
+<p><b>
+Please message <a href="mailto:faisal.anderson@dentsu.com">faisal.anderson@dentsu.com</a> for support. </p><p>For quick source of User Agents from AI, you can use the <a href="https://darkvisitors.com/agents/">https://darkvisitors.com/agents/</a> website, and scrape it with the Xpath //div[@class="name agent-name"]</b>
+</p>
+
+  <!-- CSV Upload -->
+  <label>
+    📂 Upload CSV of user-agents:
+    <input type="file" id="csvFileInput" accept=".csv" />
+  </label>
+
+  <!-- Table for checkboxes -->
+  <table>
+    <thead>
+      <tr>
+        <th>Allow</th>
+        <th>Disallow</th>
+        <th>User Agent</th>
+      </tr>
+    </thead>
+    <tbody id="agents-table">
+      <!-- rows injected here -->
+    </tbody>
+  </table>
+
+  <button id="generate-btn" onclick="generateRobotsTxt()" disabled>
+    Generate robots.txt
+  </button>
+
+  <h2>robots.txt Output</h2>
+  <textarea id="output" readonly placeholder="Your robots.txt will appear here…"></textarea>
+
+  <script>
+    // this will hold your CSV lines
+    let userAgents = [];
+
+    const fileInput = document.getElementById("csvFileInput");
+    const tableBody = document.getElementById("agents-table");
+    const generateBtn = document.getElementById("generate-btn");
+
+    // when CSV selected, read & parse
+    fileInput.addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        // split into non-empty lines
+        userAgents = evt.target.result
+          .split(/\r?\n/)
+          .map(line => line.trim())
+          .filter(line => line);
+
+        renderTable();
+        generateBtn.disabled = userAgents.length === 0;
+      };
+      reader.readAsText(file);
+    });
+
+    // build table rows from userAgents[]
+    function renderTable() {
+      tableBody.innerHTML = "";
+      userAgents.forEach((agent, i) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>
+            <input
+              type="checkbox"
+              name="allow-${i}"
+              onclick="toggleExclusive(this,'disallow-${i}')"
+            >
+          </td>
+          <td>
+            <input
+              type="checkbox"
+              name="disallow-${i}"
+              onclick="toggleExclusive(this,'allow-${i}')"
+            >
+          </td>
+          <td class="agent-name">${agent}</td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    // ensure only one of Allow/Disallow is checked per row
+    function toggleExclusive(clicked, otherName) {
+      const other = document.getElementsByName(otherName)[0];
+      if (clicked.checked) other.checked = false;
+    }
+
+    // generate the robots.txt text
+    function generateRobotsTxt() {
+      let out = "";
+      userAgents.forEach((agent, i) => {
+        const allow = document.getElementsByName(`allow-${i}`)[0].checked;
+        const disallow = document.getElementsByName(`disallow-${i}`)[0].checked;
+        if (allow || disallow) {
+          out += `User-agent: ${agent}\n`;
+          out += allow
+            ? "Allow: /\n\n"
+            : "Disallow: /\n\n";
+        }
+      });
+      document.getElementById("output").value = out.trim();
+    }
+  </script>
+</body>
+</html>
